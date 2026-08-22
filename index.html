@@ -645,7 +645,7 @@ function heurClassify(q){
 /* ================= PIPELINE UI HELPERS ================= */
 function addStep(icon,title,sub,err=false){
   const d=document.createElement('div');d.className='step'+(err?' err':'');
-  d.innerHTML=`<span class="step-icon">${icon}</span><div><b>${title}</b>${sub?`<small>${sub}</small>`:''}</div>`;
+  d.innerHTML=`<span class="step-icon">${icon}</span><div><b>${title}</b><small>${sub||''}</small></div>`;
   P_.appendChild(d);requestAnimationFrame(()=>d.classList.add('show'));
   return d;
 }
