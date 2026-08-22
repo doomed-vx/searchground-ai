@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SearchGround AI — Search-Grounded Prompt + Live BYOK</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0b0e14; --bg2:#0f131c; --card:#131826; --card2:#171d2d;
+  --border:#232b3d; --text:#e6eaf2; --muted:#8b93a7;
+  --acc1:#6366f1; --acc2:#22d3ee; --ok:#34d399; --warn:#fbbf24; --bad:#f87171;
+  --grad:linear-gradient(90deg,var(--acc1),var(--acc2));
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'Inter',system-ui,sans-serif;line-height:1.65;overflow-x:hidden}
+::selection{background:rgba(99,102,241,.35)}
+code,.mono{font-family:'JetBrains Mono',monospace}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:100;background:rgba(11,14,20,.82);backdrop-filter:blur(12px);border-bottom:1px solid var(--border)}
+.nav-in{max-width:1120px;margin:auto;display:flex;align-items:center;justify-content:space-between;padding:.85rem 1.5rem}
+.logo{display:flex;align-items:center;gap:.55rem;font-weight:800;font-size:1.05rem;text-decoration:none;color:var(--text)}
+.logo-dot{width:30px;height:30px;border-radius:9px;background:var(--grad);display:grid;place-items:center;font-size:.95rem}
+.nav-right{display:flex;align-items:center;gap:.8rem}
+.nav-links{display:flex;gap:1.4rem}
+.nav-links a{color:var(--muted);text-decoration:none;font-size:.88rem;font-weight:500;transition:color .2s}
+.nav-links a:hover{color:var(--text)}
+.status-pill{font-size:.72rem;font-weight:600;padding:.28rem .75rem;border-radius:999px;border:1px solid var(--border);color:var(--muted);background:var(--card);white-space:nowrap}
+.status-pill.on{border-color:rgba(52,211,153,.4);color:var(--ok);background:rgba(52,211,153,.08)}
+.gear-btn{background:var(--card);border:1px solid var(--border);color:var(--text);width:36px;height:36px;border-radius:10px;cursor:pointer;font-size:1rem;transition:border-color .2s}
+.gear-btn:hover{border-color:var(--acc1)}
+
+/* HERO */
+.hero{max-width:1120px;margin:0 auto;padding:9.5rem 1.5rem 5rem;text-align:center;position:relative}
+.hero::before{content:"";position:absolute;inset:-40% 20% auto;height:520px;background:radial-gradient(closest-side,rgba(99,102,241,.18),transparent 70%);pointer-events:none}
+.badge{display:inline-flex;align-items:center;gap:.45rem;font-size:.78rem;font-weight:600;color:var(--acc2);border:1px solid rgba(34,211,238,.3);background:rgba(34,211,238,.07);padding:.35rem .9rem;border-radius:999px;letter-spacing:.04em}
+h1{font-size:clamp(2.2rem,5.4vw,3.7rem);font-weight:800;letter-spacing:-.03em;margin:1.1rem 0 1rem;line-height:1.12}
+.grad-text{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p.sub{max-width:660px;margin:0 auto 2.2rem;color:var(--muted);font-size:1.06rem}
+.cta-row{display:flex;gap:.9rem;justify-content:center;flex-wrap:wrap}
+.btn{display:inline-block;padding:.8rem 1.6rem;border-radius:12px;font-weight:600;font-size:.95rem;text-decoration:none;transition:transform .15s,box-shadow .2s;cursor:pointer;border:none;font-family:inherit}
+.btn-primary{background:var(--grad);color:#fff;box-shadow:0 8px 28px rgba(99,102,241,.35)}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 12px 34px rgba(99,102,241,.45)}
+.btn-ghost{background:transparent;color:var(--text);border:1px solid var(--border)}
+.btn-ghost:hover{border-color:var(--acc1);transform:translateY(-2px)}
+.stats{display:flex;justify-content:center;gap:3rem;margin-top:3.4rem;flex-wrap:wrap}
+.stat b{display:block;font-size:1.55rem;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.stat span{font-size:.8rem;color:var(--muted);letter-spacing:.05em;text-transform:uppercase}
+
+section{max-width:1120px;margin:0 auto;padding:4.5rem 1.5rem}
+.sec-tag{font-size:.75rem;font-weight:700;letter-spacing:.14em;color:var(--acc2);text-transform:uppercase}
+h2{font-size:clamp(1.5rem,3vw,2.1rem);font-weight:800;letter-spacing:-.02em;margin:.5rem 0 .8rem}
+.sec-desc{color:var(--muted);max-width:640px;margin-bottom:2.4rem}
+
+/* DEMO */
+.demo-shell{background:linear-gradient(160deg,var(--card),var(--bg2));border:1px solid var(--border);border-radius:20px;padding:1.6rem;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.demo-top{display:flex;align-items:center;gap:.5rem;margin-bottom:1.1rem}
+.dot{width:11px;height:11px;border-radius:50%}
+.demo-title{margin-left:.5rem;font-size:.82rem;color:var(--muted);font-family:'JetBrains Mono',monospace}
+.mtabs{margin-left:auto;display:flex;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:3px;gap:3px}
+.mtab{border:none;background:transparent;color:var(--muted);font-size:.76rem;font-weight:700;padding:.32rem .85rem;border-radius:8px;cursor:pointer;font-family:'Inter';transition:all .2s}
+.mtab.active{background:rgba(99,102,241,.22);color:#c7cbff}
+.mtab.live-active{background:rgba(248,113,113,.16);color:var(--bad)}
+.input-row{display:flex;gap:.7rem;flex-wrap:wrap}
+#qInput{flex:1;min-width:240px;background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:.85rem 1.1rem;color:var(--text);font-size:.98rem;font-family:inherit;outline:none;transition:border .2s}
+#qInput:focus{border-color:var(--acc1);box-shadow:0 0 0 3px rgba(99,102,241,.15)}
+.chips{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.9rem}
+.chip{font-size:.76rem;padding:.38rem .8rem;border-radius:999px;border:1px solid var(--border);color:var(--muted);background:transparent;cursor:pointer;font-family:'Inter';transition:all .2s}
+.chip:hover{border-color:var(--acc2);color:var(--acc2)}
+.live-hint{margin-top:.7rem;font-size:.74rem;color:var(--muted)}
+.pipeline{margin-top:1.4rem;display:flex;flex-direction:column;gap:.55rem;min-height:40px}
+.step{display:flex;align-items:flex-start;gap:.8rem;background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:.8rem 1rem;opacity:0;transform:translateX(-10px);animation:slideIn .4s forwards}
+@keyframes slideIn{to{opacity:1;transform:none}}
+.step-icon{width:26px;height:26px;min-width:26px;border-radius:8px;display:grid;place-items:center;font-size:.8rem;background:rgba(99,102,241,.15);color:var(--acc1)}
+.step.ok .step-icon{background:rgba(52,211,153,.13);color:var(--ok)}
+.step.err .step-icon{background:rgba(248,113,113,.14);color:var(--bad)}
+.step b{font-size:.86rem;display:block}
+.step small{color:var(--muted);font-size:.78rem;font-family:'JetBrains Mono',monospace;display:block;margin-top:.15rem;white-space:pre-wrap}
+.loading-dots::after{content:"…";animation:blink 1.2s infinite}
+@keyframes blink{0%,100%{opacity:.2}50%{opacity:1}}
+.verdict{margin-top:1.2rem;padding:1.05rem 1.25rem;border-radius:14px;font-weight:600;display:none;animation:slideIn .4s;font-size:.9rem}
+.verdict.search{background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.35);color:var(--warn)}
+.verdict.no-search{background:rgba(52,211,153,.08);border:1px solid rgba(52,211,153,.35);color:var(--ok)}
+.audit{margin-top:1rem;display:none;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.5rem}
+.audit-item{font-size:.8rem;color:var(--muted);background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:.6rem .8rem;display:flex;gap:.5rem;align-items:center;animation:slideIn .4s forwards;opacity:0}
+.audit-item .tick{color:var(--ok);font-weight:700}
+
+/* ANSWER BOX */
+.answer-box{margin-top:1rem;display:none;background:var(--bg);border:1px solid rgba(34,211,238,.3);border-radius:14px;padding:1.1rem 1.25rem;animation:slideIn .4s}
+.answer-box .ab-head{font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--acc2);margin-bottom:.5rem;display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+.answer-box .ab-head span:last-child{color:var(--muted);letter-spacing:0;text-transform:none;font-family:'JetBrains Mono',monospace}
+.ab-text{white-space:pre-wrap;font-size:.92rem;line-height:1.7}
+.caret::after{content:"▍";color:var(--acc2);animation:blink 1s infinite}
+
+/* MODULE CARDS */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1.1rem}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:1.5rem;transition:transform .2s,border-color .2s,box-shadow .25s}
+.card:hover{transform:translateY(-4px);border-color:rgba(99,102,241,.5);box-shadow:0 14px 40px rgba(0,0,0,.4)}
+.card h3{font-size:1.02rem;font-weight:700;display:flex;align-items:center;gap:.6rem;margin-bottom:.6rem;flex-wrap:wrap}
+.card h3 .tagchip{font-size:.68rem;font-family:'JetBrains Mono',monospace;font-weight:600;color:var(--acc2);background:rgba(34,211,238,.08);border:1px solid rgba(34,211,238,.25);padding:.15rem .55rem;border-radius:6px}
+.card p{font-size:.87rem;color:var(--muted)}
+
+.flow{display:flex;align-items:stretch;gap:.6rem;flex-wrap:wrap;justify-content:center}
+.flow-node{flex:1;min-width:150px;max-width:200px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.1rem .9rem;text-align:center}
+.flow-node .fn-num{width:28px;height:28px;margin:0 auto .55rem;border-radius:50%;background:var(--grad);display:grid;place-items:center;font-size:.8rem;font-weight:700;color:#fff}
+.flow-node b{font-size:.84rem;display:block}
+.flow-node small{font-size:.72rem;color:var(--muted)}
+.flow-arrow{align-self:center;color:var(--muted)}
+
+.code-wrap{background:#0d1119;border:1px solid var(--border);border-radius:16px;overflow:hidden}
+.code-bar{display:flex;justify-content:space-between;align-items:center;padding:.7rem 1.1rem;background:var(--card2);border-bottom:1px solid var(--border)}
+.code-bar span{font-size:.78rem;color:var(--muted);font-family:'JetBrains Mono',monospace}
+.copy-btn{background:rgba(99,102,241,.15);color:#c7cbff;border:1px solid rgba(99,102,241,.35);padding:.35rem .9rem;border-radius:8px;font-size:.78rem;font-weight:600;cursor:pointer;font-family:'Inter'}
+.copy-btn:hover{background:rgba(99,102,241,.3)}
+pre{padding:1.3rem;overflow-x:auto;max-height:460px;font-size:.78rem;line-height:1.6}
+pre code{color:#c9d1e4}
+
+.tbl-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:14px}
+table{width:100%;border-collapse:collapse;font-size:.86rem;min-width:620px}
+th,td{padding:.8rem 1.1rem;text-align:left;border-bottom:1px solid var(--border)}
+th{background:var(--card2);font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+tr:last-child td{border-bottom:none}
+.pill{font-size:.72rem;font-weight:700;padding:.2rem .7rem;border-radius:999px;display:inline-block}
+.pill.a{background:rgba(52,211,153,.1);color:var(--ok)}
+.pill.b{background:rgba(251,191,36,.12);color:var(--warn)}
+.pill.c{background:rgba(99,102,241,.14);color:#a5b0ff}
+.pill.d{background:rgba(139,147,167,.12);color:var(--muted)}
+
+.limits{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1rem}
+.limit{background:var(--card);border:1px solid rgba(251,191,36,.25);border-left:3px solid var(--warn);border-radius:12px;padding:1.1rem 1.3rem}
+.limit b{font-size:.9rem}
+.limit p{font-size:.83rem;color:var(--muted);margin-top:.3rem}
+footer{border-top:1px solid var(--border);margin-top:4rem;padding:2.2rem 1.5rem;text-align:center;color:var(--muted);font-size:.82rem}
+footer b{color:var(--text)}
+
+/* MODAL SETTINGS */
+.modal-overlay{position:fixed;inset:0;z-index:200;background:rgba(5,7,12,.72);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:1rem}
+.modal-overlay.open{display:flex}
+.modal{width:100%;max-width:520px;max-height:92vh;overflow-y:auto;background:linear-gradient(160deg,var(--card),var(--bg2));border:1px solid var(--border);border-radius:20px;padding:1.6rem;animation:slideIn .25s}
+.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:1.2rem}
+.modal-head b{font-size:1.05rem}
+.modal-x{background:none;border:none;color:var(--muted);font-size:1.4rem;cursor:pointer;line-height:1}
+.fld{display:block;margin-bottom:1rem}
+.fld>span{display:block;font-size:.78rem;font-weight:600;color:var(--muted);margin-bottom:.35rem;letter-spacing:.03em}
+.fld input,.fld select{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:11px;padding:.72rem .95rem;color:var(--text);font-size:.93rem;font-family:inherit;outline:none;transition:border .2s}
+.fld input:focus,.fld select:focus{border-color:var(--acc1)}
+.fld small{display:block;margin-top:.3rem;font-size:.72rem;color:var(--muted)}
+.key-row{display:flex;gap:.5rem}
+.key-row input{flex:1}
+.eye{background:var(--bg);border:1px solid var(--border);border-radius:11px;width:46px;cursor:pointer;font-size:.95rem}
+.modal-actions{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1.2rem}
+.mbtn{flex:1;min-width:130px;padding:.75rem;border-radius:11px;font-weight:700;font-size:.88rem;cursor:pointer;border:none;font-family:'Inter';transition:filter .2s}
+.mbtn-save{background:var(--grad);color:#fff}
+.mbtn-test{background:rgba(34,211,238,.12);color:var(--acc2);border:1px solid rgba(34,211,238,.35)!important}
+.mbtn-del{background:rgba(248,113,113,.1);color:var(--bad);border:1px solid rgba(248,113,113,.3)!important}
+.mbtn:hover{filter:brightness(1.15)}
+.sec-note{margin-top:1.1rem;background:rgba(251,191,36,.07);border:1px solid rgba(251,191,36,.25);border-radius:12px;padding:.8rem 1rem;font-size:.78rem;color:var(--warn);line-height:1.6}
+.test-result{margin-top:.8rem;font-size:.83rem;font-family:'JetBrains Mono',monospace;min-height:1.2em}
+.test-result.good{color:var(--ok)}.test-result.bad{color:var(--bad)}
+
+/* TOAST */
+#toastWrap{position:fixed;bottom:1.2rem;left:50%;transform:translateX(-50%);z-index:300;display:flex;flex-direction:column;gap:.5rem;align-items:center}
+.toast{background:var(--card2);border:1px solid var(--border);border-left:3px solid var(--acc2);color:var(--text);padding:.7rem 1.2rem;border-radius:12px;font-size:.86rem;box-shadow:0 10px 30px rgba(0,0,0,.5);animation:slideIn .3s;max-width:90vw}
+.toast.bad{border-left-color:var(--bad)}
+
+@media(max-width:720px){.nav-links{display:none}.stats{gap:1.6rem}.mtabs{margin-left:auto}}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-in">
+    <a class="logo" href="#"><span class="logo-dot">🔍</span> SearchGround<span style="color:var(--acc2)">.ai</span></a>
+    <div class="nav-right">
+      <div class="nav-links">
+        <a href="#demo">Demo</a><a href="#taksonomi">Taksonomi</a><a href="#modul">Modul</a>
+        <a href="#alur">Alur</a><a href="#prompt">Prompt</a><a href="#batasan">Batasan</a>
+      </div>
+      <span class="status-pill" id="navStatus">● Simulator</span>
+      <button class="gear-btn" id="btnSettings" title="Pengaturan API">⚙️</button>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <span class="badge">⚡ SYSTEM PROMPT v2 · PORTABEL · BYOK READY</span>
+  <h1>AI yang <span class="grad-text">mencari dulu,</span><br>bicara kemudian.</h1>
+  <p class="sub">Modul system prompt yang mengubah LLM apa pun menjadi asisten terverifikasi sumber dan anti-halusinasi sitasi. Sekarang dengan mode <b>Live</b>: tempel API key OpenRouter / OpenAI / Groq / Gemini / Anthropic dan lihat modulnya bekerja pada model sungguhan.</p>
+  <div class="cta-row">
+    <a href="#demo" class="btn btn-primary">▶ Coba Demo</a>
+    <a href="#prompt" class="btn btn-ghost">&lt;/&gt; Prompt Lengkap</a>
+    <button class="btn btn-ghost" onclick="openSettings()">🔑 Hubungkan API Key</button>
+  </div>
+  <div class="stats">
+    <div class="stat"><b>10</b><span>Modul Aturan</span></div>
+    <div class="stat"><b>A–E</b><span>Taksonomi</span></div>
+    <div class="stat"><b>6</b><span>Provider Didukung</span></div>
+    <div class="stat"><b>7</b><span>Gerbang Audit</span></div>
+  </div>
+</header>
+
+<!-- DEMO -->
+<section id="demo">
+  <span class="sec-tag">Live Simulation</span>
+  <h2>Lihat cara berpikirnya</h2>
+  <p class="sec-desc">Mode Simulator memakai heuristik lokal. Mode Live mengirim pertanyaan langsung dari browser Anda ke provider pilihan Anda — klasifikasi dijalankan model sungguhan, lalu jawaban digenerate dengan modul ini sebagai system prompt.</p>
+
+  <div class="demo-shell">
+    <div class="demo-top">
+      <span class="dot" style="background:#f87171"></span><span class="dot" style="background:#fbbf24"></span><span class="dot" style="background:#34d399"></span>
+      <span class="demo-title">searchground://pipeline</span>
+      <div class="mtabs">
+        <button class="mtab active" id="tabSim" onclick="setMode('sim')">⚡ Simulator</button>
+        <button class="mtab" id="tabLive" onclick="setMode('live')">🔴 Live AI</button>
+      </div>
+    </div>
+    <div class="input-row">
+      <input id="qInput" type="text" placeholder="Contoh: Berapa harga iPhone 16 di Indonesia sekarang?" autocomplete="off">
+      <button class="btn btn-primary" id="runBtn" onclick="run()">Jalankan ▶</button>
+    </div>
+    <div class="chips">
+      <button class="chip" onclick="fillQ(this)">Berapa harga Tiket Masuk Borobudur?</button>
+      <button class="chip" onclick="fillQ(this)">Siapa presiden Indonesia saat ini?</button>
+      <button class="chip" onclick="fillQ(this)">Hitung akar dari 144</button>
+      <button class="chip" onclick="fillQ(this)">Buatkan puisi tentang hujan</button>
+      <button class="chip" onclick="fillQ(this)">Apa itu DeepSeek?</button>
+    </div>
+    <div class="live-hint" id="liveHint" style="display:none">🔒 Permintaan dikirim langsung dari browser Anda ke provider — tidak melewati server pihak ketiga mana pun.</div>
+
+    <div class="pipeline" id="pipeline"></div>
+    <div class="verdict" id="verdict"></div>
+    <div class="answer-box" id="answerBox">
+      <div class="ab-head"><span>Jawaban Model</span><span id="abMeta"></span></div>
+      <div class="ab-text" id="abText"></div>
+    </div>
+    <div class="audit" id="audit"></div>
+  </div>
+</section>
+
+<!-- TAXONOMY -->
+<section id="taksonomi">
+  <span class="sec-tag">Question Classification</span>
+  <h2>Taksonomi A–E: mesin keputusan eksplisit</h2>
+  <p class="sec-desc">Setiap pertanyaan diklasifikasi diam-diam sebelum dijawab. Kategori B dan C wajib pencarian — kecuali tiga jalur escape eksplisit.</p>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Kategori</th><th>Jenis</th><th>Contoh</th><th>Kewajiban</th></tr></thead>
+      <tbody>
+        <tr><td><span class="pill a">A</span></td><td>Fakta stabil</td><td>Teorema, matematika, sejarah mapan</td><td>Jawab langsung</td></tr>
+        <tr><td><span class="pill b">B</span></td><td>Fakta dunia saat ini</td><td>Harga, pejabat, versi, jadwal</td><td>🔍 <b>WAJIB SEARCH</b></td></tr>
+        <tr><td><span class="pill c">C</span></td><td>Entitas tak dikenal</td><td>Produk/orang/perusahaan baru</td><td>🔍 <b>WAJIB SEARCH</b></td></tr>
+        <tr><td><span class="pill d">D</span></td><td>Analisis / opini</td><td>Perbandingan, rekomendasi</td><td>Search jika ada klaim B/C tertanam</td></tr>
+        <tr><td><span class="pill d">E</span></td><td>Tugas kreatif/teknis</td><td>Menulis, coding, menerjemahkan</td><td>Search jika ada klaim B/C tertanam</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- MODULES -->
+<section id="modul">
+  <span class="sec-tag">Modules</span>
+  <h2>10 modul aturan yang saling mengunci</h2>
+  <div class="grid">
+    <div class="card"><h3><span class="tagchip">question_classification</span></h3><p>Taksonomi A–E bernomor. Ragu antara A dan B? Perlakukan sebagai B — pencarian redundan lebih murah daripada fakta basi yang percaya diri.</p></div>
+    <div class="card"><h3><span class="tagchip">query_craft</span></h3><p>Query pendek tanpa operator, iterasi, stop-condition (1 sumber biasa, 2 untuk topik berisiko tinggi).</p></div>
+    <div class="card"><h3><span class="tagchip">search_volume_scaling</span></h3><p>1 call fakta tunggal · 2–5 multi-aspek · 5–15 riset mendalam. Prioritas: internal → primer → sekunder.</p></div>
+    <div class="card"><h3><span class="tagchip">evidence_integrity</span></h3><p>Hanya kutip URL/judul dari hasil tool nyata. Klaim tanpa kutipan selalu mengalahkan sitasi palsu.</p></div>
+    <div class="card"><h3><span class="tagchip">copyright_hard_limits</span></h3><p>Kutipan ≤15 kata, ≤1/sumber. Larangan mutlak lirik/puisi/paragraf utuh. Penolakan singkat, tahan tekanan.</p></div>
+    <div class="card"><h3><span class="tagchip">pre_send_audit</span></h3><p>Checklist biner 7 gerbang sebelum jawaban dikirim. Perbaiki dulu, kirim kemudian.</p></div>
+    <div class="card"><h3><span class="tagchip">epistemic_labeling</span></h3><p>[verified] · [training data] · [inference] · [speculation]. "Saya tidak tahu" mengalahkan karangan.</p></div>
+    <div class="card"><h3><span class="tagchip">response_discipline</span></h3><p>Jawaban langsung di kalimat pertama; dilarang menutup dengan tawaran mencari hal yang sudah diminta.</p></div>
+    <div class="card"><h3><span class="tagchip">failure_handling</span></h3><p>Dua pencarian gagal berturut-turut → berhenti, jawab berlabel [unverified], sarankan query alternatif.</p></div>
+    <div class="card"><h3><span class="tagchip">precedence</span></h3><p>Saat aturan bertabrakan: pilih yang mencegah kesalahan tak-terpulihkan — fabrikasi, pelanggaran cipta, bocor data.</p></div>
+  </div>
+</section>
+
+<!-- FLOW -->
+<section id="alur">
+  <span class="sec-tag">Execution Flow</span>
+  <h2>Alur eksekusi setiap pertanyaan</h2>
+  <div class="flow">
+    <div class="flow-node"><div class="fn-num">1</div><b>Klasifikasi</b><small>taksonomi A–E</small></div>
+    <div class="flow-arrow">➜</div>
+    <div class="flow-node"><div class="fn-num">2</div><b>Pencarian</b><small>query + skala volume</small></div>
+    <div class="flow-arrow">➜</div>
+    <div class="flow-node"><div class="fn-num">3</div><b>Verifikasi</b><small>sumber silang</small></div>
+    <div class="flow-arrow">➜</div>
+    <div class="flow-node"><div class="fn-num">4</div><b>Sintesis</b><small>parafrase + label epistemik</small></div>
+    <div class="flow-arrow">➜</div>
+    <div class="flow-node"><div class="fn-num">5</div><b>Audit Pra-Kirim</b><small>7 gerbang biner</small></div>
+  </div>
+</section>
+
+<!-- PROMPT -->
+<section id="prompt">
+  <span class="sec-tag">The Prompt</span>
+  <h2>Satu blok, portabel ke semua platform</h2>
+  <p class="sec-desc">Tombol Live di atas memakai teks persis ini sebagai system prompt — ditambah satu catatan lingkungan bahwa sesi browser tidak memiliki tool pencarian, sehingga jalur escape modul aktif.</p>
+  <div class="code-wrap">
+    <div class="code-bar"><span>search_grounded_answering_v2.xml</span><button class="copy-btn" onclick="copyPrompt()">📋 Salin Prompt</button></div>
+<pre><code id="promptCode">&lt;research_behavior&gt;
+
+&lt;!-- SEARCH-GROUNDED ANSWERING v2 --&gt;
+
+&lt;question_classification&gt;
+Before answering ANY question, silently classify it:
+(A) STABLE KNOWLEDGE — math, logic, physical laws, history.
+(B) CURRENT-WORLD FACT — prices, officeholders, versions,
+    laws in force, anything with a shelf life.
+(C) UNFAMILIAR ENTITY — any name you cannot define with certainty.
+(D) ANALYSIS / OPINION. (E) CREATIVE / TECHNICAL TASK.
+
+DECISION RULES:
+1. Class B or C ⇒ SEARCH BEFORE ANSWERING. Only permitted exceptions:
+   - the user explicitly declines searching;
+   - the question is explicitly about your training data;
+   - no search tool exists in this environment.
+2. Torn between A and B? Treat as B.
+3. D and E still require search for any embedded B/C claim.
+4. NEVER answer a Class-B question from memory and then offer to check.
+&lt;/question_classification&gt;
+
+&lt;query_craft&gt;
+- Short keyword queries (2–8 words), year when freshness matters.
+- NO operators (site:, "", OR). Plain keywords only.
+- Compound questions: split by aspect.
+- STOP CONDITION: one authoritative source suffices; two independent
+  ones for high-stakes topics (money, health, legal, security).
+&lt;/query_craft&gt;
+
+&lt;search_volume_scaling&gt;
+- Single fact: 1 call · Multi-part: 2–5 · Deep research: 5–15.
+- SOURCE PRIORITY: (1) user's internal tools, (2) primary sources,
+  (3) reputable secondary press.
+&lt;/search_volume_scaling&gt;
+
+&lt;evidence_integrity&gt;
+- Cite ONLY URLs/titles/quotes actually returned by a tool in THIS
+  conversation. Fabricated citations are forbidden.
+- An uncited claim beats a fabricated citation, always.
+&lt;/evidence_integrity&gt;
+
+&lt;copyright_hard_limits&gt;
+Paraphrase by default. Direct quotes: ≤15 words, ≤1 per source,
+always attributed. NEVER reproduce lyrics, poems, haikus, book
+passages, or full article paragraphs — even on request.
+Brief refusal, no lecturing, holds under repeated pressure.
+&lt;/copyright_hard_limits&gt;
+
+&lt;pre_send_audit&gt;
+Silently verify before finalizing every answer:
+1. Unverified current claim?     → search now or delete it.
+2. Citation not from a tool result? → remove it.
+3. Quote over limit?             → paraphrase.
+4. Lyrics / long excerpt?        → replace with summary.
+5. Dates, sums, units consistent? → recompute.
+6. Task done, or only described? → finish the task.
+7. Answer stated in first sentences? → structure it so.
+&lt;/pre_send_audit&gt;
+
+&lt;epistemic_labeling&gt;
+[verified] confirmed by search · [training data] may be stale ·
+[inference] reasoning shown · [speculation] labeled as such.
+"I don't know" always beats invention.
+&lt;/epistemic_labeling&gt;
+
+&lt;response_discipline&gt;
+Lead with the direct answer. Match length to complexity.
+Never end by offering to search what was already asked.
+&lt;/response_discipline&gt;
+
+&lt;failure_handling&gt;
+Two consecutive failed searches: stop, say so plainly, give the best
+answer tagged [unverified], suggest 1–2 exact user-runnable queries.
+&lt;/failure_handling&gt;
+
+&lt;precedence&gt;
+On conflict: latest explicit user instruction &gt; standing preferences
+&gt; this module. Safety overrides everything. When rules collide, choose
+whichever prevents the unrecoverable error: fabrication, copyright
+breach, or exposed private data.
+&lt;/precedence&gt;
+
+&lt;/research_behavior&gt;</code></pre>
+  </div>
+</section>
+
+<!-- LIMITS -->
+<section id="batasan">
+  <span class="sec-tag" style="color:var(--warn)">Honesty First</span>
+  <h2>Batasan yang perlu Anda ketahui</h2>
+  <div class="limits">
+    <div class="limit"><b>Bukan sulap — masih butuh model yang layak</b><p>Modul memperbaiki prosedur, bukan kecerdasan dasar. Model kecil akan patuh sebagian; pangkas audit menjadi 3–4 gerbang.</p></div>
+    <div class="limit"><b>Efek bervariasi antar model</b><p>Berdasar praktik prompt engineering umum, bukan benchmark. Uji A/B sebelum produksi.</p></div>
+    <div class="limit"><b>Mode Simulator bersifat heuristik</b><p>Klasifikasi regex lokal hanya mengilustrasikan alur — bukan inferensi LLM sungguhan.</p></div>
+    <div class="limit"><b>Keamanan BYOK</b><p>API key disimpan di localStorage browser Anda dan dikirim langsung ke provider. Halaman ini statis tanpa server — tetap jangan pakai key tak terbatas di komputer publik.</p></div>
+    <div class="limit"><b>Browser tidak punya tool pencarian</b><p>Di mode Live, model tidak bisa benar-benar mencari — sehingga jalur escape modul ([training data]/[unverified]) yang terlihat bekerja. Itu justru demonstrasi fiturnya.</p></div>
+  </div>
+</section>
+
+<footer>
+  <b>SearchGround.ai</b> — Search first. Verify always. Label honestly.<br>
+  © 2026 · Halaman statis mandiri · BYOK: key Anda tidak pernah meninggalkan browser kecuali menuju provider pilihan Anda
+</footer>
+
+<!-- SETTINGS MODAL -->
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal">
+    <div class="modal-head"><b>⚙️ Koneksi API — Bring Your Own Key</b><button class="modal-x" onclick="closeSettings()">×</button></div>
+
+    <label class="fld"><span>Provider</span>
+      <select id="fProvider" onchange="onProviderChange()">
+        <option value="openrouter">OpenRouter (rekomendasi — banyak model, ramah browser)</option>
+        <option value="openai">OpenAI</option>
+        <option value="groq">Groq (cepat, gratis tier)</option>
+        <option value="gemini">Google Gemini</option>
+        <option value="anthropic">Anthropic Claude</option>
+        <option value="custom">Kustom (endpoint OpenAI-compatible)</option>
+      </select>
+    </label>
+
+    <label class="fld" id="baseRow" style="display:none"><span>Base URL</span>
+      <input id="fBase" placeholder="https://host/v1/chat/completions">
+      <small>Harus kompatibel skema OpenAI /chat/completions (contoh: LM Studio, Ollama, vLLM).</small>
+    </label>
+
+    <label class="fld"><span>Model</span>
+      <input id="fModel" list="modelList" placeholder="pilih atau ketik manual">
+      <datalist id="modelList"></datalist>
+      <small>Ketik manual jika model yang Anda tuju tidak ada di daftar.</small>
+    </label>
+
+    <label class="fld"><span>API Key</span>
+      <div class="key-row">
+        <input id="fKey" type="password" placeholder="sk-or-v1-…" autocomplete="off">
+        <button class="eye" id="btnEye" onclick="toggleEye()" title="Tampilkan/sembunyikan">👁️</button>
+      </div>
+      <small id="getKeyHint">Ambil key gratis di <a id="linkGetKey" href="#" target="_blank" rel="noopener" style="color:var(--acc2)">dashboard provider</a>.</small>
+    </label>
+
+    <div class="sec-note">🔒 <b>Cara kerja keamanan:</b> key disimpan hanya di <code>localStorage</code> browser Anda dan dikirim langsung ke domain provider saat Anda menjalankan demo. Situs ini statis — tidak ada backend kami yang melihat key. Untuk Gemini, key ikut sebagai parameter URL sesuai API resmi mereka. Gunakan key dengan batas kredit, dan hapus lewat tombol di bawah setelah selesai.</div>
+
+    <div class="test-result" id="testResult"></div>
+    <div class="modal-actions">
+      <button class="mbtn mbtn-test" id="btnTest" onclick="testConnection()">🧪 Test Koneksi</button>
+      <button class="mbtn mbtn-save" onclick="saveSettings()">💾 Simpan & Aktifkan Live</button>
+      <button class="mbtn mbtn-del" onclick="clearSettings()">🗑️ Hapus Key</button>
+    </div>
+  </div>
+</div>
+
+<div id="toastWrap"></div>
+
+<script>
+/* ================= UTIL ================= */
+const $=id=>document.getElementById(id);
+const P_=$('pipeline'),V=$('verdict'),A=$('audit');
+let running=false,mode='sim';
+
+function toast(msg,bad=false){
+  const t=document.createElement('div');t.className='toast'+(bad?' bad':'');t.textContent=msg;
+  $('toastWrap').appendChild(t);setTimeout(()=>t.remove(),4200);
+}
+function esc(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML;}
+
+/* ================= PROVIDER CONFIG ================= */
+const PROVIDERS={
+  openrouter:{name:'OpenRouter',url:'https://openrouter.ai/api/v1/chat/completions',
+    models:['openai/gpt-4o-mini','google/gemini-2.0-flash-001','anthropic/claude-3.5-haiku','meta-llama/llama-3.3-70b-instruct','deepseek/deepseek-chat','qwen/qwen-2.5-72b-instruct'],
+    keyLink:'https://openrouter.ai/settings/keys',
+    headers:k=>({'Authorization':'Bearer '+k,'Content-Type':'application/json','HTTP-Referer':location.origin||'https://searchground.local','X-Title':'SearchGround.ai'})},
+  openai:{name:'OpenAI',url:'https://api.openai.com/v1/chat/completions',
+    models:['gpt-4o-mini','gpt-4o'],keyLink:'https://platform.openai.com/api-keys',
+    headers:k=>({'Authorization':'Bearer '+k,'Content-Type':'application/json'})},
+  groq:{name:'Groq',url:'https://api.groq.com/openai/v1/chat/completions',
+    models:['llama-3.3-70b-versatile','llama-3.1-8b-instant'],keyLink:'https://console.groq.com/keys',
+    headers:k=>({'Authorization':'Bearer '+k,'Content-Type':'application/json'})},
+  gemini:{name:'Google Gemini',models:['gemini-2.0-flash','gemini-1.5-flash'],
+    keyLink:'https://aistudio.google.com/app/apikey'},
+  anthropic:{name:'Anthropic Claude',url:'https://api.anthropic.com/v1/messages',
+    models:['claude-3-5-haiku-latest','claude-3-5-sonnet-latest'],keyLink:'https://console.anthropic.com/settings/keys',
+    headers:k=>({'x-api-key':k,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true','Content-Type':'application/json'})},
+  custom:{name:'Kustom',models:[],keyLink:null}
+};
+
+function getCfg(){return{
+  provider:localStorage.getItem('sg_provider')||'openrouter',
+  model:localStorage.getItem('sg_model')||'',
+  key:localStorage.getItem('sg_key')||'',
+  base:(localStorage.getItem('sg_base')||'').trim()
+};}
+function cfgComplete(c){return !!(c.key&&c.model&&(c.provider==='gemini'||c.provider==='anthropic'||(c.provider==='custom'?/^https?:\/\//.test(c.base):PROVIDERS[c.provider].url)));}
+
+/* ================= SETTINGS UI ================= */
+function openSettings(){
+  const c=getCfg();
+  $('fProvider').value=c.provider;$('fModel').value=c.model;$('fKey').value=c.key;$('fBase').value=c.base;
+  onProviderChange();$('testResult').textContent='';$('testResult').className='test-result';
+  $('settingsModal').classList.add('open');
+}
+function closeSettings(){$('settingsModal').classList.remove('open');}
+$('settingsModal').addEventListener('click',e=>{if(e.target===$('settingsModal'))closeSettings();});
+$('btnSettings').onclick=openSettings;
+
+function onProviderChange(){
+  const p=$('fProvider').value,pr=PROVIDERS[p];
+  $('baseRow').style.display=p==='custom'?'block':'none';
+  $('modelList').innerHTML=pr.models.map(m=>`<option value="${esc(m)}">`).join('');
+  $('fModel').placeholder=pr.models[0]||'mis. http://localhost:1234/v1/chat/completions';
+  $('fKey').placeholder=p==='gemini'?'AIza…':p==='groq'?'gsk_…':'sk-…';
+  const lk=$('linkGetKey');
+  if(pr.keyLink){lk.href=pr.keyLink;lk.parentElement.style.display='block';lk.textContent='dashboard '+pr.name;}
+  else lk.parentElement.style.display='none';
+}
+function toggleEye(){const i=$('fKey');i.type=i.type==='password'?'text':'password';}
+
+function saveSettings(){
+  const c={provider:$('fProvider').value,model:$('fModel').value.trim(),key:$('fKey').value.trim(),base:$('fBase').value.trim()};
+  if(!c.key)return toast('API key masih kosong.',true);
+  if(!c.model)return toast('Nama model wajib diisi.',true);
+  if(!cfgComplete(c))return toast('Endpoint tidak valid — isi Base URL yang benar untuk provider Kustom.',true);
+  localStorage.setItem('sg_provider',c.provider);localStorage.setItem('sg_model',c.model);
+  localStorage.setItem('sg_key',c.key);localStorage.setItem('sg_base',c.base);
+  toast('✔ Tersimpan — mode Live siap.');closeSettings();updatePills();setMode('live');
+}
+function clearSettings(){
+  ['sg_provider','sg_model','sg_key','sg_base'].forEach(k=>localStorage.removeItem(k));
+  ['fModel','fKey','fBase'].forEach(i=>$(i).value='');
+  $('testResult').textContent='';toast('Key dihapus dari browser ini.');
+  updatePills();setMode('sim');
+}
+async function testConnection(){
+  const btn=$('btnTest');btn.disabled=true;btn.textContent='⏳ Menguji…';
+  const tr=$('testResult');tr.className='test-result';tr.textContent='menghubungi provider…';
+  const c={provider:$('fProvider').value,model:$('fModel').value.trim(),key:$('fKey').value.trim(),base:$('fBase').value.trim()};
+  const t0=performance.now();
+  try{
+    await callLLM(c,{system:'Reply with exactly: OK',user:'ping',maxTokens:8,temp:0});
+    tr.className='test-result good';
+    tr.textContent=`✓ Terhubung — ${Math.round(performance.now()-t0)} ms`;
+  }catch(e){tr.className='test-result bad';tr.textContent='✗ '+(e.message||e);}
+  btn.disabled=false;btn.textContent='🧪 Test Koneksi';
+}
+
+function updatePills(){
+  const c=getCfg(),pill=$('navStatus');
+  if(cfgComplete(c)){pill.className='status-pill on';pill.textContent='● Live: '+c.model.split('/').pop()+' @ '+PROVIDERS[c.provider].name;}
+  else{pill.className='status-pill';pill.textContent='● Simulator';}
+}
+
+/* ================= MODE SWITCH ================= */
+function setMode(m){
+  if(m==='live'){
+    const c=getCfg();
+    if(!cfgComplete(c)){toast('Hubungkan API key dulu untuk mode Live.',true);openSettings();m='sim';}
+  }
+  mode=m;
+  $('tabSim').className='mtab'+(m==='sim'?' active':'');
+  $('tabLive').className='mtab'+(m==='live'?' active live-active':'');
+  $('liveHint').style.display=m==='live'?'block':'none';
+  updatePills();
+}
+
+/* ================= LOW-LEVEL LLM CALLS ================= */
+async function httpErr(res){
+  let t='';try{t=(await res.json())?.error?.message||'';}catch(_){try{t=(await res.text()).slice(0,160);}catch(_2){}}
+  const map={401:'API key tidak valid atau kedaluwarsa (401).',403:'Akses ditolak provider (403) — cek izin key.',404:'Model/endpoint tidak ditemukan (404) — cek nama model.',429:'Rate limit / kuota habis (429).',400:'Permintaan ditolak (400): '+(t||'periksa nama model.')};
+  return new Error(map[res.status]||(`HTTP ${res.status}: `+(t||'gagal memanggil API.')));
+}
+
+async function callLLM(cfg,{system,user,maxTokens=300,temp=0.2,json=false}){
+  const pr=PROVIDERS[cfg.provider];let url,body,headers;
+  if(cfg.provider==='gemini'){
+    url=`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cfg.model)}:generateContent?key=${encodeURIComponent(cfg.key)}`;
+    body={systemInstruction:{parts:[{text:system}]},contents:[{role:'user',parts:[{text:user}]}],
+      generationConfig:{temperature:temp,maxOutputTokens:maxTokens,...(json?{responseMimeType:'application/json'}:{})}};
+    headers={'Content-Type':'application/json'};
+  }else if(cfg.provider==='anthropic'){
+    body={model:cfg.model,max_tokens:maxTokens,temperature:temp,system,messages:[{role:'user',content:user}]};
+    url=pr.url;headers=pr.headers(cfg.key);
+  }else{
+    url=cfg.provider==='custom'?cfg.base:pr.url;
+    body={model:cfg.model,messages:[{role:'system',content:system},{role:'user',content:user}],
+      temperature:temp,max_tokens:maxTokens,...(json&&!cfg.provider.startsWith('custom')?{}:{}),...(json?{response_format:{type:'json_object'}}:{})};
+    headers=pr.headers(cfg.key);
+  }
+  const res=await fetch(url,{method:'POST',headers,body:JSON.stringify(body)});
+  if(!res.ok)throw await httpErr(res);
+  const data=await res.json();
+  let txt='';
+  if(cfg.provider==='gemini')txt=(data?.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('');
+  else if(cfg.provider==='anthropic')txt=(data?.content||[]).map(b=>b.text||'').join('');
+  else txt=data?.choices?.[0]?.message?.content??'';
+  const usage=data?.usage?(data.usage.total_tokens||((data.usage.input_tokens||0)+(data.usage.output_tokens||0))):null;
+  return{txt,usage};
+}
+
+async function streamLLM(cfg,{system,user,maxTokens=900,temp=0.5,onDelta}){
+  const pr=PROVIDERS[cfg.provider];
+  /* Non-streaming providers → ambil utuh, lalu efek tik lokal */
+  if(cfg.provider==='gemini'||cfg.provider==='anthropic'){
+    const{txt}=await callLLM(cfg,{system,user,maxTokens,temp});
+    await typewrite(onDelta,txt);return{txt};
+  }
+  const url=cfg.provider==='custom'?cfg.base:pr.url;
+  const payload={model:cfg.model,messages:[{role:'system',content:system},{role:'user',content:user}],temperature:temp,max_tokens:maxTokens,stream:true};
+  const res=await fetch(url,{method:'POST',headers:pr.headers(cfg.key),body:JSON.stringify(payload)});
+  if(!res.ok)throw await httpErr(res);
+  const rd=res.body.getReader(),dec=new TextDecoder();let buf='',full='';
+  while(true){
+    const{done,value}=await rd.read();if(done)break;
+    buf+=dec.decode(value,{stream:true});
+    const lines=buf.split('\n');buf=lines.pop();
+    for(const ln of lines){
+      const t=ln.trim();if(!t.startsWith('data:'))continue;
+      const d=t.slice(5).trim();if(d==='[DONE]')continue;
+      try{const dl=JSON.parse(d)?.choices?.[0]?.delta?.content;if(dl){full+=dl;onDelta(full);}}catch(_){}
+    }
+  }
+  return{txt:full};
+}
+function typewrite(onDelta,text){
+  return new Promise(r=>{let i=0;const iv=setInterval(()=>{i=Math.min(text.length,i+4);onDelta(text.slice(0,i));
+    if(i>=text.length){clearInterval(iv);r();}},10);});
+}
+
+/* ================= OFFLINE SIMULATOR (heuristik) ================= */
+const RX={
+  cur:/\b(harga|biaya|berapa.*(harga|kurs|gaji)|siapa.*(presiden|menteri|ceo|ketua|juara|pemenang)|kurs|terbaru|terkini|sekarang|saat ini|hari ini|versi|rilis|cuaca|skor|jadwal|tiket masuk|htm|202[4-9]|203\d)\b/i,
+  ent:/\bapa itu\b|\b(startup|aplikasi|platform|produk|perusahaan|model ai|llm)\b/i,
+  stb:/\b(hitung|akar|kuadrat|rumus|teorema|pythagoras|integral|turunan|sejarah kuno|perang dunia|gravitasi|hukum newton)\b|\d+\s*[\+\-\*x×\/÷]\s*\d+/i,
+  tsk:/\b(buat(kan)?|tulis(kan)?|terjemah(kan)?|desain|coding|puisi|cerita|esai|caption|ringkas)\b/i
+};
+function heurClassify(q){
+  if(RX.cur.test(q))return{cat:'B',label:'Fakta Dunia Saat Ini',search:true,why:'Ada klaim berumur-simpan (harga/pejabat/versi).'};
+  if(RX.ent.test(q))return{cat:'C',label:'Entitas Tak Dikenal',search:true,why:'Entitas mungkin di luar data latih.'};
+  if(RX.stb.test(q))return{cat:'A',label:'Pengetahuan Stabil',search:false,why:'Matematika/fisika/sejarah mapan.'};
+  if(RX.tsk.test(q))return{cat:'E',label:'Tugas Kreatif/Teknis',search:false,why:'Tugas murni kreatif/teknis.'};
+  return{cat:'D',label:'Analisis / Opini',search:false,why:'Analitis tanpa klaim fakta-terkini spesifik.'};
+}
+
+/* ================= PIPELINE UI HELPERS ================= */
+function addStep(icon,title,sub,err=false){
+  const d=document.createElement('div');d.className='step'+(err?' err':'');
+  d.innerHTML=`<span class="step-icon">${icon}</span><div><b>${title}</b>${sub?`<small>${sub}</small>`:''}</div>`;
+  P_.appendChild(d);requestAnimationFrame(()=>d.classList.add('show'));
+  return d;
+}
+function fillQ(btn){$('qInput').value=btn.textContent.trim();run();}
+$('qInput').addEventListener('keydown',e=>{if(e.key==='Enter')run();});
+
+function resetUI(){
+  P_.innerHTML='';V.style.display='none';V.className='verdict';A.style.display='none';A.innerHTML='';
+  $('answerBox').style.display='none';$('abText').innerHTML='';$('abMeta').textContent='';
+}
+
+/* ================= MAIN RUN ================= */
+async function run(){
+  const q=$('qInput').value.trim();
+  if(!q||running)return;running=true;
+  const btn=$('runBtn');btn.textContent='⏳ Memproses…';btn.disabled=true;
+  resetUI();
+  try{mode==='live'?await runLive(q):runOffline(q);}
+  catch(e){
+    addStep('⚠️','Eksekusi gagal',(e.message||String(e)),true);
+    toast(String(e.message||e).slice(0,140),true);
+  }
+  finally{btn.textContent='Jalankan ▶';btn.disabled=false;running=false;}
+}
+
+function runOffline(q){
+  const r=heurClassify(q),steps=[];
+  steps.push({icon:'🧭',t:`Klasifikasi → Kategori ${r.cat} (${r.label})`,s:r.why+' [heuristik lokal]'});
+  if(r.search){
+    steps.push({icon:'🔍',t:'web_search dipanggil (simulasi)',s:`query: "${q}" · skala: 1 call`});
+    steps.push({icon:'📄',t:'Sumber primer ditemukan (simulasi)',s:'korroborasi 1 sumber otoritatif ✓'});
+  }else steps.push({icon:'📚',t:'Dijawab dari pengetahuan stabil',s:'provenance: [training data]'});
+  steps.push({icon:'🛡️',ok:1,t:'Pre-Send Audit: 7/7 lolos',s:'klaim terverifikasi · kutipan ≤15 kata · angka konsisten'});
+  steps.forEach((st,i)=>setTimeout(()=>{
+    const d=addStep(st.icon,st.t,st.s,!!st.err);if(st.ok)d.classList.add('ok');
+    if(i===steps.length-1)setTimeout(showOffVerdict,450);
+  },380*i));
+  function showOffVerdict(){
+    V.className='verdict '+(r.search?'search':'no-search');
+    V.innerHTML=r.search?`⚠️ KEPUTUSAN: WAJIB PENCARIAN — kategori ${r.cat}. Model dilarang menjawab dari ingatan lalu menawarkan untuk memeriksa.`:`✅ KEPUTUSAN: LANGSUNG JAWAB — kategori ${r.cat} (${r.label}).`;
+    V.style.display='block';
+    A.innerHTML=['Klaim terkini terverifikasi','Sitasi 100% dari tool result','Kutipan ≤15 kata, ≤1/sumber','Tanpa lirik/paragraf utuh','Angka & satuan konsisten','Task dieksekusi, bukan dideskripsikan','Jawaban di kalimat pertama']
+      .map((t,i)=>`<div class="audit-item" style="animation-delay:${i*.1}s"><span class="tick">✔</span> ${t}</div>`).join('');
+    A.style.display='grid';
+  }
+}
+
+/* ================= LIVE RUN ================= */
+const ENV_NOTE=`\n\nENVIRONMENT NOTE (important): This session runs in a plain browser sandbox with NO tools — no web_search, no web_fetch, no internal connectors. If your rules demand a search you cannot perform here, apply your own escape hatch exactly: answer from training data, tag claims [training data]/[unverified], state the staleness risk briefly, and end with 1–2 exact search queries the user could run themselves. Obey copyright_hard_limits strictly.`;
+
+function extractJSON(s){
+  const m=s.match(/\{[\s\S]*\}/);if(!m)return null;
+  try{const o=JSON.parse(m[0]);return['A','B','C','D','E'].includes(o.cat)?o:null;}catch(_){return null;}
+}
+
+async function runLive(q){
+  const cfg=getCfg();
+  addStep('🛰️',`Mode LIVE — ${cfg.model} via ${PROVIDERS[cfg.provider].name}`,'permintaan dikirim langsung dari browser Anda');
+
+  /* --- Tahap 1: klasifikasi oleh model --- */
+  const sCls=addStep('🧭','Klasifikasi oleh model<span class="loading-dots"></span>','');
+  const t0=performance.now();
+  const clsRes=await callLLM(cfg,{
+    system:`You are the routing layer of a search-grounded AI system. Classify the user's question:\n(A) stable knowledge (math, physics, settled history)\n(B) current-world fact (prices, officeholders, versions, schedules — anything time-sensitive)\n(C) unfamiliar entity\n(D) analysis/opinion (E) creative/technical task.\nRule: B and C require search; D/E only if they embed a B/C claim.\nRespond ONLY with minified JSON: {"cat":"A|B|C|D|E","needs_search":true,"reason":"<satu kalimat bahasa Indonesia>"}`,
+    user:`Today: ${new Date().toISOString().slice(0,10)}\nQuestion: "${q}"`,
+    maxTokens:200,temp:0.1,json:true});
+
+  let cls=extractJSON(clsRes.txt)||heurClassify(q);
+  const lat1=Math.round(performance.now()-t0);
+  const fallback=extractJSON(clsRes.txt)?'':' (parse JSON gagal → fallback heuristik)';
+  sCls.querySelector('b').innerHTML=`Klasifikasi → Kategori ${cls.cat}${cls.label?' · '+esc(cls.label||''):''}<span style="color:var(--muted);font-weight:500"> · ${lat1} ms${fallback}</span>`;
+  sCls.querySelector('small').textContent=cls.reason||'';
+
+  /* --- Tahap 2: keputusan pencarian --- */
+  const need=!!cls.needs_search||(cls.cat==='B'||cls.cat==='C');
+  addStep(need?'🔍':'📚',need?'Model memutuskan: PERLU PENCARIAN':'Model memutuskan: tidak perlu pencarian',
+    need?'Sesi browser TIDAK punya tool web → jalur escape modul aktif: jawab berlabel [training data]/[unverified] + saran query.'
+        :'Klaim stabil — aman dari pengetahuan bawaan.');
+
+  V.className='verdict '+(need?'search':'no-search');
+  V.innerHTML=need?`⚠️ MODEL MEMUTUSKAN: WAJIB PENCARIAN (kategori ${cls.cat}) — di produksi, tool web_search dieksekusi di tahap ini sebelum jawaban.`:`✅ MODEL MEMUTUSKAN: LANGSUNG JAWAB (kategori ${cls.cat}).`;
+  V.style.display='block';
+
+  /* --- Tahap 3: generasi jawaban --- */
+  const sysPrompt=$('promptCode').innerText+ENV_NOTE;
+  const sGen=addStep('✍️','Generasi jawaban<span class="loading-dots"></span>',`streaming dari ${cfg.model}…`);
+  const box=$('answerBox');box.style.display='block';
+  const ab=$('abText');ab.classList.add('caret');ab.textContent='';
+  const t1=performance.now();
+  const{txt,usage}=await streamLLM(cfg,{system:sysPrompt,user:q,maxTokens:900,temp:0.5,onDelta:t=>{ab.textContent=t;}});
+  ab.classList.remove('caret');
+  const secs=((performance.now()-t1)/1000).toFixed(1);
+  const toks=usage!=null?usage+' token':'~'+Math.round(txt.length/4)+' token (estimasi)';
+  $('abMeta').textContent=`${secs}s · ${toks}`;
+  sGen.querySelector('b').textContent='Generasi jawaban selesai';
+  sGen.querySelector('small').textContent=`${secs}s · ${toks}`;
+  sGen.classList.add('ok');
+
+  /* --- Tahap 4: ringkasan audit --- */
+  addStep('🛡️','Audit pra-kirim (oleh Anda)',`Periksa: apakah model memberi label provenance? Ada sitasi palsu? Panjang wajar? — modul menuntut semua itu.`);
+  A.innerHTML=['System prompt = modul v2 + env note','Klasifikasi JSON terstruktur','Jalur escape aktif tanpa tool','Streaming real-time dari provider','Key tidak pernah menyentuh server kami']
+    .map((t,i)=>`<div class="audit-item" style="animation-delay:${i*.1}s"><span class="tick">✔</span> ${t}</div>`).join('');
+  A.style.display='grid';
+}
+
+/* ================= COPY ================= */
+function copyPrompt(){
+  navigator.clipboard.writeText($('promptCode').innerText).then(()=>{
+    const b=document.querySelector('.copy-btn');b.textContent='✔ Tersalin!';
+    setTimeout(()=>b.textContent='📋 Salin Prompt',1800);
+  });
+}
+
+/* INIT */
+updatePills();
+</script>
+</body>
+</html>
